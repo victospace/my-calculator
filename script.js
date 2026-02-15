@@ -3,6 +3,7 @@ const calculator = {
     firstOperand: null,
     waitingForSecondOperand: false,
     operator: null,
+    history: [], // Stores last 5 calculations
 };
 
 function inputDigit(digit) {
@@ -28,6 +29,11 @@ function handleOperator(nextOperator) {
     const { firstOperand, displayValue, operator } = calculator;
     const inputValue = parseFloat(displayValue);
 
+    if (nextOperator === '=' && operator === null && firstOperand === null) {
+        // If '=' is pressed without any operation, just clear current display and return
+        return;
+    }
+
     if (operator && calculator.waitingForSecondOperand) {
         calculator.operator = nextOperator;
         return;
@@ -37,6 +43,11 @@ function handleOperator(nextOperator) {
         calculator.firstOperand = inputValue;
     } else if (operator) {
         const result = performCalculation[operator](firstOperand, inputValue);
+
+        // Add to history if a real calculation occurred
+        if (operator !== '=' || (operator === '=' && firstOperand !== inputValue)) {
+            addToHistory(`${firstOperand} ${operator} ${inputValue} = ${result}`);
+        }
 
         calculator.displayValue = String(result);
         calculator.firstOperand = result;
@@ -59,6 +70,26 @@ function resetCalculator() {
     calculator.firstOperand = null;
     calculator.waitingForSecondOperand = false;
     calculator.operator = null;
+    calculator.history = []; // Clear history on AC
+    updateHistoryDisplay();
+}
+
+function addToHistory(entry) {
+    calculator.history.unshift(entry);
+    if (calculator.history.length > 5) {
+        calculator.history.pop();
+    }
+    updateHistoryDisplay();
+}
+
+function updateHistoryDisplay() {
+    const historyList = document.querySelector('.history-list');
+    historyList.innerHTML = ''; // Clear existing entries
+    calculator.history.forEach(item => {
+        const listItem = document.createElement('li');
+        listItem.textContent = item;
+        historyList.appendChild(listItem);
+    });
 }
 
 function updateDisplay() {
@@ -67,6 +98,7 @@ function updateDisplay() {
 }
 
 updateDisplay();
+updateHistoryDisplay(); // Initialize history display
 
 const keys = document.querySelector('.calculator-keys');
 keys.addEventListener('click', (event) => {
